@@ -55,5 +55,7 @@ export function syncSeasons(db: Database.Database): number {
     for (const r of rows) upsert.run(r.season_id, r.label, r.is_active)
   })()
 
+  console.log(`Synced ${rows.length} seasons`)
+
   return rows.length
 }

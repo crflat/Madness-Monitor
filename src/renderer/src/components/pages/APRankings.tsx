@@ -15,7 +15,7 @@ import { useState, useMemo } from 'react'
 import { useRankings } from '../../hooks/useRankings'
 
 function APRankings(): React.JSX.Element {
-  const [selectedSeason, setSelectedSeason] = useState<number>(2026)
+  const [selectedSeason, setSelectedSeason] = useState<number>(2027)
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
   const rankings = useRankings()
 

@@ -16,8 +16,9 @@ export function saveTeams(rows: team[]): number {
     let saved = 0
 
     for (const t of input) {
+      const name = t.displayName ?? t.school
       if (t.id === null) continue
-      upsertTeam.run(t.id, t.displayName, t.conference)
+      upsertTeam.run(t.id, name, t.conference)
       saved++
     }
     setPower.run()
