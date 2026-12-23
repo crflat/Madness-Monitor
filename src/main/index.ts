@@ -3,9 +3,12 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import iconDark from '../../resources/icon-dark.png?asset'
 import { importRankings } from './importers/rankingsImport'
+import { getPolls, getSeasonOptions, saveRankings } from './db/repositories/rankings'
+
 import { importTeams } from './importers/teamsImport'
-import { countTeams, saveTeams } from './db/repositories/teams'
+import { addMissingTeams, countTeams, saveTeams } from './db/repositories/teams'
 import { openDatabase, closeDatabase } from './db/connection'
+import { getActiveSeasonId } from './db/repositories/seasons'
 
 function createWindow(): void {
   // Create the browser window.
@@ -55,8 +58,9 @@ app.whenReady().then(() => {
     return
   }
 
+  let teamsReady: Promise<void> = Promise.resolve()
   if (countTeams() === 0) {
-    importTeams()
+    teamsReady = importTeams()
       .then((teams) => console.log(`[db] first-run team import: ${saveTeams(teams)} teams`))
       .catch((error) => console.error(`[db] teams import failed: ${error}`))
   }
@@ -71,7 +75,25 @@ app.whenReady().then(() => {
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
 
-  ipcMain.handle('rankings:get', () => importRankings())
+  ipcMain.handle('seasons:active', () => getActiveSeasonId())
+  ipcMain.handle('rankings:seasons', () => getSeasonOptions())
+  const downloadPolls = async (season: number): Promise<number> => {
+    await teamsReady
+    const rows = await importRankings(season)
+    if (rows.length === 0) throw new Error(`CBBD returned no polls for ${season}`)
+    if (countTeams() === 0) throw new Error('Teams have not been imported yet')
+    const added = addMissingTeams(rows)
+    if (added > 0) console.log(`[db] added ${added} teams from ${season} polls`)
+    const saved = saveRankings(rows)
+    console.log(`[db] saved ${saved} poll rows for ${season}`)
+    return saved
+  }
+
+  ipcMain.handle('rankings:refresh', (_event, season: number) => downloadPolls(season))
+  ipcMain.handle('rankings:get', async (_event, season: number) => {
+    if (getPolls(season).length === 0) await downloadPolls(season)
+    return getPolls(season)
+  })
 
   //teams import
   ipcMain.handle('teams:refresh', async (): Promise<number> => {

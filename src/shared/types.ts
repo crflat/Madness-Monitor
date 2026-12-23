@@ -29,3 +29,16 @@ export interface team {
   conferenceId: number | null
   conference: string | null
 }
+
+export type pollType = 'ap' | 'coaches'
+export type rankingRow = ranking & { ranking: number }
+
+export interface pollRow {
+  season_id: number
+  season_type: 'preseason' | 'regular' | 'postseason'
+  week: number // 1 is preseason poll
+  release_date: string | null
+  team_id: number
+  team_name: string
+  ranking: number
+}

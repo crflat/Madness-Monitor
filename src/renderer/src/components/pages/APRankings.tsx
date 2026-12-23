@@ -1,4 +1,5 @@
 import {
+  CButton,
   CDropdown,
   CDropdownToggle,
   CDropdownMenu,
@@ -12,25 +13,40 @@ import {
 } from '@coreui/react'
 import { CContainer } from '@coreui/react/dist/esm/components/grid/CContainer'
 import { useState, useMemo } from 'react'
-import { useRankings } from '../../hooks/useRankings'
+import {
+  useActiveSeason,
+  useRankings,
+  useRefreshRankings,
+  useSeasonOptions
+} from '../../hooks/useRankings'
+
+function weekLabel(week: number): string {
+  return week === 1 ? 'Week 1 (Preseason)' : `Week ${week}`
+}
 
 function APRankings(): React.JSX.Element {
-  const [selectedSeason, setSelectedSeason] = useState<number>(2027)
-  const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
-  const rankings = useRankings()
+  const [pickedSeason, setPickedSeason] = useState<number | null>(null)
+  const { data: activeSeason } = useActiveSeason()
+  const selectedSeason = pickedSeason ?? activeSeason
 
-  const seasons = Array.from(new Set(rankings.map((ranking) => ranking.season)))
+  const { data: rankings = [], isFetching, error: loadError } = useRankings(selectedSeason)
+  const { data: seasons = [] } = useSeasonOptions()
+  const refresh = useRefreshRankings()
+
+  const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
 
   const weeks = Array.from(
     new Set(
-      rankings.filter((ranking) => ranking.season === selectedSeason).map((ranking) => ranking.week)
+      rankings
+        .filter((ranking) => ranking.season_id === selectedSeason)
+        .map((ranking) => ranking.week)
     )
   )
 
   const ranks = Array.from(
     new Set(
       rankings
-        .filter((ranking) => ranking.season === selectedSeason)
+        .filter((ranking) => ranking.season_id === selectedSeason)
         .map((ranking) => ranking.ranking)
         .filter((rank): rank is number => rank !== null)
     )
@@ -38,8 +54,8 @@ function APRankings(): React.JSX.Element {
 
   const viewableRankings = useMemo(() => {
     return selectedWeek === null
-      ? rankings.filter((r) => r.season === selectedSeason)
-      : rankings.filter((r) => r.season === selectedSeason && r.week === selectedWeek)
+      ? rankings.filter((r) => r.season_id === selectedSeason)
+      : rankings.filter((r) => r.season_id === selectedSeason && r.week === selectedWeek)
   }, [rankings, selectedSeason, selectedWeek])
 
   const cells = useMemo(() => {
@@ -49,8 +65,8 @@ function APRankings(): React.JSX.Element {
 
       const key = `${r.week}:${r.ranking}`
       const teams = map.get(key)
-      if (teams) teams.push(r.team)
-      else map.set(key, [r.team])
+      if (teams) teams.push(r.team_name)
+      else map.set(key, [r.team_name])
     }
     for (const teams of map.values()) teams.sort()
 
@@ -72,7 +88,7 @@ function APRankings(): React.JSX.Element {
                 <CDropdownItem
                   key={season}
                   onClick={() => {
-                    setSelectedSeason(season)
+                    setPickedSeason(season)
                     setSelectedWeek(null)
                   }}
                 >
@@ -83,7 +99,7 @@ function APRankings(): React.JSX.Element {
           </CDropdown>
           <CDropdown direction="center">
             <CDropdownToggle>
-              Week: {selectedWeek === null ? 'All Weeks' : selectedWeek}
+              {selectedWeek === null ? 'All Weeks' : weekLabel(selectedWeek)}
             </CDropdownToggle>
             <CDropdownMenu style={{ maxHeight: '200px', overflowY: 'auto' }}>
               <CDropdownItem key="All-Weeks" onClick={() => setSelectedWeek(null)}>
@@ -92,22 +108,34 @@ function APRankings(): React.JSX.Element {
               {selectedSeason
                 ? weeks.map((week) => (
                     <CDropdownItem key={week} onClick={() => setSelectedWeek(week)}>
-                      Week {week}
+                      {weekLabel(week)}
                     </CDropdownItem>
                   ))
                 : null}
             </CDropdownMenu>
           </CDropdown>
+          <CButton
+            disabled={refresh.isPending || selectedSeason === undefined}
+            onClick={() => selectedSeason !== undefined && refresh.mutate(selectedSeason)}
+          >
+            {refresh.isPending ? 'Refreshing...' : 'Refresh polls'}
+          </CButton>
         </CContainer>
+        {refresh.isError && <p>{refresh.error.message}</p>}
+        {rankings.length === 0 && (
+          <p>{isFetching ? 'Loading polls...' : (loadError?.message ?? 'No polls found')}</p>
+        )}{' '}
         <CContainer>
           <CTable>
             <CTableHead>
               <CTableRow>
                 <CTableHeaderCell>Ranking</CTableHeaderCell>
                 {selectedWeek != null ? (
-                  <CTableHeaderCell>Week {selectedWeek}</CTableHeaderCell>
+                  <CTableHeaderCell>{weekLabel(selectedWeek)}</CTableHeaderCell>
                 ) : (
-                  weeks.map((week) => <CTableHeaderCell key={week}>Week {week}</CTableHeaderCell>)
+                  weeks.map((week) => (
+                    <CTableHeaderCell key={week}>{weekLabel(week)}</CTableHeaderCell>
+                  ))
                 )}
               </CTableRow>
             </CTableHead>
