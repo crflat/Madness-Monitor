@@ -14,11 +14,11 @@ export interface ranking {
 
 export interface team {
   id: number
-  sourceId: string | null
-  school: string | null
+  sourceId: string
+  school: string
   mascot: string | null
   abbreviation: string | null
-  displayName: string
+  displayName: string | null
   shortDisplayName: string | null
   primaryColor: string | null
   secondaryColor: string | null
@@ -27,5 +27,18 @@ export interface team {
   currentCity: string | null
   currentState: string | null
   conferenceId: number | null
-  conference: string
+  conference: string | null
+}
+
+export type pollType = 'ap' | 'coaches'
+export type rankingRow = ranking & { ranking: number }
+
+export interface pollRow {
+  season_id: number
+  season_type: 'preseason' | 'regular' | 'postseason'
+  week: number // 1 is preseason poll
+  release_date: string | null
+  team_id: number
+  team_name: string
+  ranking: number
 }

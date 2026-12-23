@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import seasonsCSV from '../../sources/seasons.csv?raw'
+import { getDb } from '../connection'
 
 interface SeasonRow {
   season_id: number
@@ -8,6 +9,13 @@ interface SeasonRow {
 }
 
 const EXPECTED_HEADER = 'season_id,label,is_active'
+
+export function getActiveSeasonId(): number {
+  const row = getDb().prepare(`SELECT season_id FROM seasons WHERE is_active = 1`).get() as
+    { season_id: number } | undefined
+  if (!row) throw new Error('No active season found. Check seasons.csv')
+  return row.season_id
+}
 
 function parseCSV(text: string): SeasonRow[] {
   const lines = text
@@ -54,6 +62,8 @@ export function syncSeasons(db: Database.Database): number {
   db.transaction(() => {
     for (const r of rows) upsert.run(r.season_id, r.label, r.is_active)
   })()
+
+  console.log(`Synced ${rows.length} seasons`)
 
   return rows.length
 }

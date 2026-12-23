@@ -1,12 +1,15 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import type { ranking } from '../shared/types'
+import type { pollRow } from '../shared/types'
 
 declare global {
   interface Window {
     electron: ElectronAPI
     api: {
-      getRankings: () => Promise<ranking[]>
+      getActiveSeason: () => Promise<number>
+      getSeasonOptions: () => Promise<number[]>
+      getRankings: (season: number) => Promise<pollRow[]>
       refreshTeams: () => Promise<number>
+      refreshRankings: (season: number) => Promise<number>
     }
   }
 }

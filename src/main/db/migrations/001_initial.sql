@@ -16,7 +16,7 @@ CREATE TABLE team_seasons (
   team_id             INTEGER NOT NULL REFERENCES teams(team_id),
   neutral_wins        INTEGER NOT NULL DEFAULT 0,
   neutral_losses      INTEGER NOT NULL DEFAULT 0,
-  ist_winner          TEXT    NOT NULL DEFAULT 'unknown' CHECK (ist_winner IN ('yes', 'no', 'unknown')),
+  ist_winner          TEXT    NOT NULL DEFAULT 'unknown' CHECK (ist_winner IN ('yes', 'no', 'unknown', 'na')),
   won_first_conf_game TEXT    NOT NULL DEFAULT 'unknown' CHECK (won_first_conf_game IN ('yes', 'no', 'unknown')),
   healthy             TEXT    NOT NULL DEFAULT 'unknown' CHECK (healthy IN ('yes', 'no', 'unknown')),
   PRIMARY KEY (season_id, team_id)
@@ -30,5 +30,5 @@ CREATE TABLE ap_ranks (
   poll_type     TEXT    NOT NULL DEFAULT 'ap' CHECK (poll_type IN ('ap', 'coaches')),
   team_id       INTEGER NOT NULL REFERENCES teams(team_id),
   ranking       INTEGER NOT NULL CHECK (ranking BETWEEN 1 AND 25),
-  PRIMARY KEY (season_id, team_id, poll_type, week, ranking)
+  PRIMARY KEY (season_id, season_type, poll_type, week, team_id)
 ) STRICT;

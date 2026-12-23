@@ -1,5 +1,5 @@
 import { getDb } from '../connection'
-import { team } from '../../../shared/types'
+import { team, ranking } from '../../../shared/types'
 
 export function saveTeams(rows: team[]): number {
   const db = getDb()
@@ -16,8 +16,9 @@ export function saveTeams(rows: team[]): number {
     let saved = 0
 
     for (const t of input) {
+      const name = t.displayName ?? t.school
       if (t.id === null) continue
-      upsertTeam.run(t.id, t.displayName, t.conference)
+      upsertTeam.run(t.id, name, t.conference)
       saved++
     }
     setPower.run()
@@ -30,4 +31,22 @@ export function saveTeams(rows: team[]): number {
 export function countTeams(): number {
   const rows = getDb().prepare('SELECT COUNT(*) AS n FROM teams').get() as { n: number }
   return rows.n
+}
+
+export function addMissingTeams(rows: ranking[]): number {
+  const db = getDb()
+  const insert = db.prepare(
+    `INSERT INTO teams (team_id, team_name) VALUES (?, ?) ON CONFLICT (team_id) DO NOTHING`
+  )
+
+  const addAll = db.transaction((input: ranking[]): number => {
+    let added = 0
+    for (const r of input) {
+      if (r.ranking === null) continue
+      added += insert.run(r.teamId, r.team).changes
+    }
+    return added
+  })
+
+  return addAll(rows)
 }
