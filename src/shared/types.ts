@@ -42,3 +42,13 @@ export interface pollRow {
   team_name: string
   ranking: number
 }
+
+export interface teamSeasonInput {
+  season_id: number
+  team_id: number
+  neutral_wins: number
+  neutral_losses: number
+  ist_winner: 'yes' | 'no' | 'unknown' | 'na'
+  won_first_conf_game: 'yes' | 'no' | 'unknown'
+  healthy: 'yes' | 'no' | 'unknown'
+}

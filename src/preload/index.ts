@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { pollRow } from '../shared/types'
+import type { pollRow, teamSeasonInput } from '../shared/types'
 
 // Custom APIs for renderer
 const api = {
@@ -9,7 +9,8 @@ const api = {
   getRankings: (season: number): Promise<pollRow[]> => ipcRenderer.invoke('rankings:get', season),
   refreshTeams: (): Promise<number> => ipcRenderer.invoke('teams:refresh'),
   refreshRankings: (season: number): Promise<number> =>
-    ipcRenderer.invoke('rankings:refresh', season)
+    ipcRenderer.invoke('rankings:refresh', season),
+  updateTeamSeason: (input: teamSeasonInput) => ipcRenderer.invoke('teamSeasons:update', input)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

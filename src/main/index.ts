@@ -9,6 +9,8 @@ import { importTeams } from './importers/teamsImport'
 import { addMissingTeams, countTeams, saveTeams } from './db/repositories/teams'
 import { openDatabase, closeDatabase } from './db/connection'
 import { getActiveSeasonId } from './db/repositories/seasons'
+import { ensureTeamSeason, updateTeamSeason } from './db/repositories/teamSeasons'
+import { teamSeasonInput } from '../shared/types'
 
 function createWindow(): void {
   // Create the browser window.
@@ -61,8 +63,13 @@ app.whenReady().then(() => {
   let teamsReady: Promise<void> = Promise.resolve()
   if (countTeams() === 0) {
     teamsReady = importTeams()
-      .then((teams) => console.log(`[db] first-run team import: ${saveTeams(teams)} teams`))
+      .then((teams) => {
+        console.log(`[db] first-run team import: ${saveTeams(teams)} teams`)
+        ensureTeamSeason(getActiveSeasonId()) // call #2: teams were just saved
+      })
       .catch((error) => console.error(`[db] teams import failed: ${error}`))
+  } else {
+    ensureTeamSeason(getActiveSeasonId()) // call #1: teams already exist
   }
 
   // Default open or close DevTools by F12 in development
@@ -103,10 +110,14 @@ app.whenReady().then(() => {
     }
     const saved = saveTeams(teams)
 
+    ensureTeamSeason(getActiveSeasonId())
+
     console.log(`[db] saved ${saved} teams`)
 
     return saved
   })
+
+  ipcMain.handle('teamSeasons:update', (_event, input: teamSeasonInput) => updateTeamSeason(input))
 
   createWindow()
 
